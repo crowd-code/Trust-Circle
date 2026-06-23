@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PromptTrust - Details & Verification</title>
+    <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+    <header class="main-header">
+        <div class="container header-flex">
+            <div class="logo-area">
+                <h1>PromptTrust</h1>
+                <p class="tagline">The Age of Information is over – Now is the Age of Trust.</p>
+            </div>
+            <nav class="main-nav">
+                <a href="index.html" class="nav-link">Home Feed</a>
+                <a href="profile.html?user=AlexDeveloper" class="nav-link">My Profile</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container">
+        <div class="navigation-row">
+            <a href="index.html" class="back-link">&larr; Back to Global Feed</a>
+        </div>
+
+        <div id="prompt-detail-container">
+            <!-- Dynamically populated -->
+        </div>
+    </main>
+
+    <footer class="main-footer">
+        <p>&copy; 2026 PromptTrust. Prototype built for GitHub Pages hosting. Standard MIT License.</p>
+    </footer>
+
+    <script src="assets/js/app.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            initializeData();
+            renderDetails();
+        });
+
+        function renderDetails() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const promptId = urlParams.get('id');
+            const container = document.getElementById('prompt-detail-container');
+
+            if (!promptId) {
+                container.innerHTML = '<p class="error-state">Error: No prompt ID specified in the URL query string.</p>';
+                return;
+            }
+
+            const prompts = getPrompts();
+            const prompt = prompts.find(p => p.id == promptId);
+
+            if (!prompt) {
+                container.innerHTML = '<p class="error-state">Error: Prompt not found in system state records.</p>';
+                return;
+            }
+
+            container.innerHTML = `
+                <div class="detail-grid">
+                    <div class="main-detail-pane">
+                        <div class="detail-card">
+                            <div class="card-header">
+                                <div class="creator-info">
+                                    <span class="avatar">👤</span>
+                                    <a href="profile.html?user=${encodeURIComponent(prompt.creator)}" class="creator-name">@${prompt.creator}</a>
+                                </div>
+                                <div class="token-counter" id="detail-token-display">
+                                    🤝 <span class="token-count">${prompt.tokens}</span> Trust Tokens
+                                </div>
+                            </div>
+                            
+                            <div class="detail-section">
+                                <h4>AI Prompt Instruction String</h4>
+                                <div class="code-block-container">
+                                    <pre class="code-display" id="prompt-content-text">${escapeHTML(prompt.promptText)}</pre>
+                                    <button class="btn btn-primary btn-sm copy-corner-btn" onclick="copyDetailPrompt('${prompt.id}', this)">📋 Copy Full Prompt</button>
+                                </div>
+                            </div>
+
+                            ${prompt.contextFile ? `
+                            <div class="detail-section">
+                                <h4>Embedded Context Viewer (<code>${prompt.contextFile}</code>)</h4>
+                                <div class="context-preview-box">
+                                    <pre class="context-markdown-content"># Loading embedded context reference...\n\nDeploy instructions, system dependencies, or research guidelines associated with this specific prompt model execution setup.</pre>
+                                </div>
+                                <button class="btn btn-secondary btn-sm" style="margin-top: 10px;" onclick="downloadDetailContext('${prompt.id}', '${prompt.contextFile}')">⬇️ Download Context File</button>
+                            </div>
+                            ` : ''}
+                        </div>
+                    </div>
+
+                    <div class="side-endorsement-pane">
+                        <div class="endorsement-box">
+                            <h4>Qualitative Peer Endorsements</h4>
+                            <p class="instruction-text text-sm">Have you successfully evaluated this model configuration? Leave a verified micro-endorsement to build peer accountability.</p>
+                            
+                            <form id="endorsement-form" onsubmit="submitEndorsement(event, '${prompt.id}')">
+                                <div class="form-group">
+                                    <input type="text" id="endorsement-input" class="form-control" placeholder="Write a one-line endorsement (max 140 chars)..." maxlength="140" required>
+                                </div>
+                                <button type="submit" class="btn btn-accent btn-block">Post Endorsement</button>
+                            </form>
+
+                            <hr class="divider">
+
+                            <ul class="endorsements-list" id="endorsements-list-ul">
+                                <!-- Populated dynamically -->
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            // Render endorsement list items
+            renderEndorsementsList(prompt.endorsements);
+
+            // Fetch contextual markdown if present
+            if (prompt.contextFile) {
+                fetchContextFile(prompt.contextFile);
+            }
+        }
+
+        function renderEndorsementsList(endorsements) {
+            const ul = document.getElementById('endorsements-list-ul');
+            if (!ul) return;
+            
+            if (endorsements.length === 0) {
+                ul.innerHTML = '<li class="empty-list-text text-muted">No endorsements recorded yet for this prompt setup.</li>';
+                return;
+            }
+
+            ul.innerHTML = endorsements.map(e => `
+                <li class="endorsement-item">
+                    <span class="quote-mark">“</span>
+                    <p class="endorsement-content-text">${escapeHTML(e)}</p>
+                </li>
+            `).join('');
+        }
+
+        function fetchContextFile(filename) {
+            // Because local CORS blocks ajax when opening via file://, we look for a fallback element or mock content
+            fetch(`data/${filename}`)
+                .then(response => {
+                    if (!response.ok) throw new Error('File offline or local environment context');
+                    return response.text();
+                })
+                .then(text => {
+                    const el = document.querySelector('.context-markdown-content');
+                    if (el) el.textContent = text;
+                })
+                .catch(err => {
+                    // Fail gracefully providing realistic fallback visualization for file:// users
+                    const el = document.querySelector('.context-markdown-content');
+                    if (el) {
+                        el.textContent = `[Local Context Demo Mockup - data/${filename}]\n\n# Technical Context & Architecture Dependencies\n\n- Targeted Framework: LLM Inference Engines (Ollama / Llama.cpp)\n- Temperature Metric: 0.2\n- System Constraints: Strictly local execution framework. Avoid telemetry vectors.\n- Verification Status: Community Certified.`;
+                    }
+                });
+        }
+
+        function copyDetailPrompt(id, btn) {
+            const text = document.getElementById('prompt-content-text').textContent;
+            navigator.clipboard.writeText(text).then(() => {
+                btn.textContent = '✅ Copied!';
+                const updatedTokens = incrementTrustToken(id);
+                document.querySelector('#detail-token-display .token-count').textContent = updatedTokens;
+                setTimeout(() => { btn.textContent = '📋 Copy Full Prompt'; }, 1500);
+            });
+        }
+
+        function downloadDetailContext(id, filename) {
+            const link = document.createElement('a');
+            link.href = `data/${filename}`;
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+
+            const updatedTokens = incrementTrustToken(id);
+            document.querySelector('#detail-token-display .token-count').textContent = updatedTokens;
+        }
+
+        function submitEndorsement(event, id) {
+            event.preventDefault();
+            const input = document.getElementById('endorsement-input');
+            const text = input.value.trim();
+            
+            if (text) {
+                const updatedPrompt = addEndorsementToPrompt(id, text);
+                if (updatedPrompt) {
+                    input.value = '';
+                    renderEndorsementsList(updatedPrompt.endorsements);
+                }
+            }
+        }
+    </script>
+</body>
+</html>

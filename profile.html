@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PromptTrust - Creator Profile</title>
+    <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+    <header class="main-header">
+        <div class="container header-flex">
+            <div class="logo-area">
+                <h1>PromptTrust</h1>
+                <p class="tagline">The Age of Information is over – Now is the Age of Trust.</p>
+            </div>
+            <nav class="main-nav">
+                <a href="index.html" class="nav-link">Home Feed</a>
+                <a href="profile.html?user=AlexDeveloper" class="nav-link active">My Profile</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container">
+        <section class="profile-card-summary">
+            <div class="profile-avatar-large">👤</div>
+            <div class="profile-meta-details">
+                <h2 id="profile-username-heading">@Username</h2>
+                <p class="profile-bio-text">Verified Prompttrust Creator. Data sovereignty and local inference modeling advocate.</p>
+                <div class="stat-badges-row">
+                    <div class="stat-badge-box">
+                        <span class="stat-label">Aggregated Trust Score</span>
+                        <span class="stat-value" id="profile-aggregate-tokens">0 Tokens</span>
+                    </div>
+                    <div class="stat-badge-box">
+                        <span class="stat-label">Contributions Shared</span>
+                        <span class="stat-value" id="profile-contributions-count">0 Prompts</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <div class="detail-grid">
+            <div class="main-detail-pane">
+                <div class="section-title-bar">
+                    <h3>Shared Framework Records</h3>
+                </div>
+                <div id="profile-prompts-list" class="prompts-grid">
+                    <!-- Loaded dynamically -->
+                </div>
+            </div>
+            
+            <div class="side-endorsement-pane">
+                <div class="endorsement-box">
+                    <h4>All Received Community Feedback</h4>
+                    <ul class="endorsements-list" id="profile-all-endorsements">
+                        <!-- Loaded dynamically -->
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer class="main-footer">
+        <p>&copy; 2026 PromptTrust. Prototype built for GitHub Pages hosting. Standard MIT License.</p>
+    </footer>
+
+    <script src="assets/js/app.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            initializeData();
+            renderProfile();
+        });
+
+        function renderProfile() {
+            const urlParams = new URLSearchParams(window.location.search);
+            // Default to 'AlexDeveloper' as an interactive demo entry point if no param provided
+            const targetUser = urlParams.get('user') || 'AlexDeveloper';
+            
+            document.getElementById('profile-username-heading').textContent = `@${targetUser}`;
+            
+            const prompts = getPrompts();
+            const userPrompts = prompts.filter(p => p.creator.toLowerCase() === targetUser.toLowerCase());
+            
+            // Total score calculation
+            const aggregateTokens = userPrompts.reduce((sum, p) => sum + p.tokens, 0);
+            document.getElementById('profile-aggregate-tokens').textContent = `${aggregateTokens} Tokens`;
+            document.getElementById('profile-contributions-count').textContent = `${userPrompts.length} Prompts`;
+
+            // Render prompts
+            const listContainer = document.getElementById('profile-prompts-list');
+            if (userPrompts.length === 0) {
+                listContainer.innerHTML = '<p class="empty-state">No shared prompt manifests recorded for this profile asset.</p>';
+            } else {
+                listContainer.innerHTML = '';
+                userPrompts.forEach(p => {
+                    const card = document.createElement('div');
+                    card.className = 'prompt-card';
+                    card.innerHTML = `
+                        <div class="card-header">
+                            <span class="text-sm font-bold text-muted">ID: ${p.id}</span>
+                            <div class="token-counter">🤝 <span>${p.tokens}</span></div>
+                        </div>
+                        <div class="card-body">
+                            <p class="prompt-text-preview">${escapeHTML(p.promptText)}</p>
+                        </div>
+                        <div class="card-actions">
+                            <a href="prompt.html?id=${p.id}" class="btn btn-secondary btn-sm">Inspect Complete Manifest</a>
+                        </div>
+                    `;
+                    listContainer.appendChild(card);
+                });
+            }
+
+            // Render all cumulative endorsements
+            const endorsementsUl = document.getElementById('profile-all-endorsements');
+            let allEndorsements = [];
+            userPrompts.forEach(p => {
+                p.endorsements.forEach(e => {
+                    allEndorsements.push({ text: e, promptId: p.id });
+                });
+            });
+
+            if (allEndorsements.length === 0) {
+                endorsementsUl.innerHTML = '<li class="text-muted text-sm italic">No verified feedback strings recorded across repositories.</li>';
+            } else {
+                endorsementsUl.innerHTML = allEndorsements.map(item => `
+                    <li class="endorsement-item">
+                        <span class="quote-mark">“</span>
+                        <p class="endorsement-content-text">${escapeHTML(item.text)}</p>
+                        <a href="prompt.html?id=${item.promptId}" class="text-xs text-accent text-right block link-arrow">View Linked Setup &rarr;</a>
+                    </li>
+                `).join('');
+            }
+        }
+    </script>
+</body>
+</html>

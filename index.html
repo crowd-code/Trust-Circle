@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PromptTrust - Community Feed</title>
+    <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+    <header class="main-header">
+        <div class="container header-flex">
+            <div class="logo-area">
+                <h1>PromptTrust</h1>
+                <p class="tagline">The Age of Information is over – Now is the Age of Trust.</p>
+            </div>
+            <nav class="main-nav">
+                <a href="index.html" class="nav-link active">Home Feed</a>
+                <a href="profile.html?user=AlexDeveloper" class="nav-link">My Profile</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container">
+        <section class="hero-section">
+            <h2>Trust-Driven Prompt Sharing</h2>
+            <p>Traditional platforms reward noise and attention. PromptTrust rewards verifiable utility. Earn trust tokens when the community copies your prompts or downloads your <code>context.md</code> guidelines.</p>
+        </section>
+
+        <section class="feed-section">
+            <div class="section-title-bar">
+                <h3>Shared Prompts Feed</h3>
+                <span class="badge" id="feed-count">0 Prompts</span>
+            </div>
+            <div id="prompts-feed" class="prompts-grid">
+                <!-- Dynamically populated via JS -->
+            </div>
+        </section>
+    </main>
+
+    <footer class="main-footer">
+        <p>&copy; 2026 PromptTrust. Prototype built for GitHub Pages hosting. Standard MIT License.</p>
+    </footer>
+
+    <script src="assets/js/app.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            initializeData();
+            renderFeed();
+        });
+
+        function renderFeed() {
+            const prompts = getPrompts();
+            const feedContainer = document.getElementById('prompts-feed');
+            document.getElementById('feed-count').textContent = `${prompts.length} Prompts`;
+            
+            if (prompts.length === 0) {
+                feedContainer.innerHTML = '<p class="empty-state">No prompts found in the seed data or localStorage.</p>';
+                return;
+            }
+
+            feedContainer.innerHTML = '';
+            prompts.forEach(p => {
+                const card = document.createElement('div');
+                card.className = 'prompt-card';
+                
+                const contextButton = p.contextFile 
+                    ? `<button class="btn btn-secondary btn-sm" onclick="handleDownload('${p.id}', '${p.contextFile}')">⬇️ Download Context.md</button>`
+                    : '<span class="text-muted text-sm">No Context attached</span>';
+
+                card.innerHTML = `
+                    <div class="card-header">
+                        <div class="creator-info">
+                            <span class="avatar">👤</span>
+                            <a href="profile.html?user=${encodeURIComponent(p.creator)}" class="creator-name">@${p.creator}</a>
+                        </div>
+                        <div class="token-counter" id="token-display-${p.id}">
+                            🤝 <span class="token-count">${p.tokens}</span> Trust Tokens
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <p class="prompt-text-preview">${escapeHTML(p.promptText)}</p>
+                    </div>
+                    <div class="card-actions">
+                        <button class="btn btn-primary" onclick="handleCopy('${p.id}', this)">📋 Copy Prompt</button>
+                        ${contextButton}
+                        <a href="prompt.html?id=${p.id}" class="btn btn-link">View Details & Endorsements (${p.endorsements.length}) &rarr;</a>
+                    </div>
+                    <div class="card-footer-endorsements">
+                        <strong>Latest Endorsement:</strong> 
+                        <span class="italic">"${p.endorsements.length > 0 ? escapeHTML(p.endorsements[p.endorsements.length - 1]) : 'No endorsements yet. Be the first!'}"</span>
+                    </div>
+                `;
+                feedContainer.appendChild(card);
+            });
+        }
+
+        function handleCopy(id, btnElement) {
+            const prompts = getPrompts();
+            const prompt = prompts.find(p => p.id == id);
+            if (prompt) {
+                navigator.clipboard.writeText(prompt.promptText).then(() => {
+                    const originalText = btnElement.textContent;
+                    btnElement.textContent = '✅ Copied!';
+                    btnElement.disabled = true;
+                    
+                    // Increment trust tokens
+                    const updatedTokens = incrementTrustToken(id);
+                    document.querySelector(`#token-display-${id} .token-count`).textContent = updatedTokens;
+                    
+                    setTimeout(() => {
+                        btnElement.textContent = originalText;
+                        btnElement.disabled = false;
+                    }, 1500);
+                });
+            }
+        }
+
+        function handleDownload(id, filename) {
+            // Trigger absolute download simulation
+            const link = document.createElement('a');
+            link.href = `data/${filename}`;
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            
+            // Increment tokens
+            const updatedTokens = incrementTrustToken(id);
+            const tokenDisplay = document.querySelector(`#token-display-${id} .token-count`);
+            if (tokenDisplay) tokenDisplay.textContent = updatedTokens;
+        }
+    </script>
+</body>
+</html>
